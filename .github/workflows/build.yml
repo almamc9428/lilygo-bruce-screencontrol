@@ -16,7 +16,8 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build (unsigned)
+      # ---------- for a real iPhone (.ipa) ----------
+      - name: Build for iPhone (unsigned)
         run: |
           xcodebuild -project ScreenControl.xcodeproj \
             -target ScreenControl \
@@ -37,3 +38,26 @@ jobs:
         with:
           name: ScreenControl-ipa
           path: ScreenControl.ipa
+
+      # ---------- for online emulators like Appetize.io ----------
+      - name: Build for Simulator
+        run: |
+          xcodebuild -project ScreenControl.xcodeproj \
+            -target ScreenControl \
+            -configuration Release \
+            -sdk iphonesimulator \
+            ARCHS="x86_64 arm64" ONLY_ACTIVE_ARCH=NO \
+            SYMROOT="$PWD/simbuild" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package Simulator app
+        run: |
+          cd simbuild/Release-iphonesimulator
+          zip -qry ../../ScreenControl-Simulator.zip ScreenControl.app
+
+      - name: Upload Simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScreenControl-Simulator
+          path: ScreenControl-Simulator.zip
